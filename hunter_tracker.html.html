@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hunter — Seguimiento de Integraciones GPS</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.34.0/tabler-icons.min.css">
+<style>
+:root {
+  --bg: #ffffff; --bg2: #f6f8fa; --bg3: #eef1f4;
+  --border: #d0d7de; --border2: #e8ecf0;
+  --text: #1a1f2e; --text2: #57606a; --text3: #8c959f;
+  --blue: #185FA5; --blue-bg: #E6F1FB; --blue-border: #b6d4f5;
+  --green: #3B6D11; --green-bg: #EAF3DE; --green-border: #b5d9a0;
+  --amber: #854F0B; --amber-bg: #FAEEDA; --amber-border: #f0c97a;
+  --red: #A32D2D; --red-bg: #FCEBEB; --red-border: #f5b8b8;
+  --purple: #534AB7; --purple-bg: #EEEDFE;
+  --radius: 8px; --radius-lg: 12px;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --mono: 'Cascadia Code', 'Consolas', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);padding:0 24px 40px;max-width:1100px;margin:0 auto}
+.screen{display:none}.screen.active{display:block}
+
+/* NAV */
+.nav{display:flex;align-items:center;justify-content:space-between;padding:1.25rem 0 1rem;border-bottom:1px solid var(--border2);margin-bottom:1.25rem}
+.nav-l{display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;background:var(--blue-bg);border-radius:var(--radius);display:flex;align-items:center;justify-content:center}
+.logo i{font-size:19px;color:var(--blue)}
+.nav-title{font-size:16px;font-weight:600;color:var(--text)}
+.nav-sub{font-size:12px;color:var(--text2)}
+.nav-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.role-badge{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:600}
+.rb-admin{background:var(--blue-bg);color:var(--blue)}
+.rb-comercial{background:var(--amber-bg);color:var(--amber)}
+.rb-gerencia{background:var(--bg3);color:var(--text2)}
+.rb-cliente{background:var(--green-bg);color:var(--green)}
+
+/* BUTTONS */
+.btn{font-size:13px;padding:6px 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:background .15s;font-family:var(--font)}
+.btn:hover{background:var(--bg2)}
+.btn.primary{background:var(--blue-bg);color:var(--blue);border-color:var(--blue-border)}
+.btn.primary:hover{opacity:.85}
+.btn.sm{font-size:12px;padding:4px 10px}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.25rem}
+.sc{background:var(--bg2);border-radius:var(--radius);padding:.75rem 1rem;border:1px solid var(--border2)}
+.sc-l{font-size:12px;color:var(--text2);margin-bottom:3px}
+.sc-v{font-size:24px;font-weight:600}
+.sc-v.blue{color:var(--blue)}.sc-v.green{color:var(--green)}.sc-v.amber{color:var(--amber)}.sc-v.red{color:var(--red)}
+
+/* TOOLBAR */
+.toolbar{display:flex;gap:8px;margin-bottom:.875rem;flex-wrap:wrap}
+.toolbar input,.toolbar select{font-size:13px;padding:6px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text);font-family:var(--font)}
+.toolbar input{flex:1;min-width:160px}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border2);border-radius:var(--radius-lg);margin-bottom:1rem}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{text-align:left;padding:9px 14px;font-size:12px;font-weight:600;color:var(--text2);border-bottom:1px solid var(--border2);background:var(--bg2)}
+tbody tr{border-bottom:1px solid var(--border2);cursor:pointer;transition:background .1s}
+tbody tr:hover{background:var(--bg2)}
+td{padding:10px 14px;color:var(--text);vertical-align:middle}
+.badge{display:inline-block;font-size:11px;padding:3px 9px;border-radius:20px;font-weight:600}
+.b-comp{background:var(--green-bg);color:var(--green)}
+.b-proc{background:var(--amber-bg);color:var(--amber)}
+.b-sin{background:var(--bg3);color:var(--text2)}
+.b-err{background:var(--red-bg);color:var(--red)}
+.pw{display:flex;align-items:center;gap:8px}
+.pb{flex:1;height:6px;background:var(--bg3);border-radius:99px;overflow:hidden;min-width:60px}
+.pf{height:100%;border-radius:99px}
+.pf.g{background:var(--green)}.pf.b2{background:var(--blue)}.pf.a{background:var(--amber)}.pf.r{background:var(--red)}
+.pp{font-size:12px;font-weight:600;min-width:32px;text-align:right}
+.notif-dot{width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block;margin-left:4px;vertical-align:middle}
+
+/* MODAL */
+.mbg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:flex-start;justify-content:center;padding:32px 16px;overflow-y:auto}
+.mbg.open{display:flex}
+.modal{background:var(--bg);border-radius:var(--radius-lg);border:1px solid var(--border);padding:1.75rem;width:100%;max-width:640px;margin-bottom:32px;box-shadow:0 8px 32px rgba(0,0,0,.12)}
+.modal h2{font-size:16px;font-weight:600;margin-bottom:1.25rem}
+.sec{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin:1.25rem 0 .625rem;padding-bottom:5px;border-bottom:1px solid var(--border2)}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fi{display:flex;flex-direction:column;gap:4px}
+.fi.full{grid-column:1/-1}
+.fi label{font-size:12px;color:var(--text2);font-weight:500}
+.fi input,.fi select,.fi textarea{font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text);font-family:var(--font)}
+.fi input:focus,.fi select:focus,.fi textarea:focus{outline:2px solid var(--blue-border);border-color:var(--blue)}
+.fi textarea{resize:vertical;min-height:65px}
+.mf{display:flex;justify-content:flex-end;gap:8px;margin-top:1.5rem}
+
+/* ETAPAS */
+.etapas-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:.5rem}
+.etapa-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border2);border-radius:var(--radius);cursor:pointer;transition:all .15s;user-select:none}
+.etapa-item:hover{background:var(--bg2)}
+.etapa-item.checked{background:var(--green-bg);border-color:var(--green-border)}
+.etapa-cb{width:18px;height:18px;border-radius:4px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.etapa-item.checked .etapa-cb{background:var(--green);border-color:var(--green)}
+.etapa-item.checked .etapa-cb i{color:#fff}
+.etapa-cb i{font-size:11px;color:transparent}
+.etapa-label{font-size:13px;color:var(--text)}
+.etapa-item.checked .etapa-label{color:var(--green)}
+.avance-preview{display:flex;align-items:center;gap:12px;padding:12px;background:var(--bg2);border-radius:var(--radius);margin-top:.5rem;border:1px solid var(--border2)}
+.avance-preview .num{font-size:22px;font-weight:700;color:var(--blue);min-width:48px}
+.avance-preview .bar{flex:1;height:8px;background:var(--bg3);border-radius:99px;overflow:hidden}
+.avance-preview .fill{height:100%;border-radius:99px;background:var(--blue);transition:width .3s}
+
+/* COMMENTS */
+.comment-item{padding:10px 12px;border:1px solid var(--border2);border-radius:var(--radius);margin-bottom:6px}
+.ci-unread{border-color:var(--blue-border);background:var(--blue-bg)}
+.ci-header{display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap}
+.ci-avatar{width:26px;height:26px;border-radius:50%;background:var(--blue-bg);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--blue);flex-shrink:0}
+.ci-name{font-size:13px;font-weight:600}
+.ci-role{font-size:11px;color:var(--text2)}
+.ci-date{font-size:11px;color:var(--text3);margin-left:auto}
+.ci-text{font-size:13px;color:var(--text);line-height:1.55}
+.reply-box{display:flex;gap:8px;margin-top:.875rem}
+.reply-box input{flex:1;font-size:13px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text);font-family:var(--font)}
+.reply-box input:focus{outline:2px solid var(--blue-border);border-color:var(--blue)}
+
+/* STEPPER */
+.stepper{display:flex;flex-direction:column;gap:7px}
+.step-row{display:flex;align-items:center;gap:10px;font-size:13px}
+.step-dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.step-dot.done{background:var(--green);border-color:var(--green)}
+.step-dot.done i{color:#fff;font-size:11px}
+.step-dot i{color:transparent;font-size:11px}
+.step-lbl{color:var(--text)}
+.step-lbl.done{color:var(--green)}
+
+/* GERENCIA CHARTS */
+.gcharts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1.25rem}
+.gchart-card{background:var(--bg2);border-radius:var(--radius);padding:1rem;border:1px solid var(--border2)}
+.gchart-title{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:.875rem}
+.bh-row{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:7px}
+.bh-label{min-width:100px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bh-bar{flex:1;height:8px;background:var(--bg3);border-radius:99px;overflow:hidden}
+.bh-fill{height:100%;border-radius:99px;background:var(--blue);transition:width .5s}
+.bh-pct{min-width:30px;text-align:right;font-weight:600}
+
+/* LOGIN */
+.login-wrap{max-width:400px;margin:2.5rem auto}
+.login-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:2rem;box-shadow:0 4px 20px rgba(0,0,0,.07)}
+.login-logo{display:flex;align-items:center;gap:12px;margin-bottom:1.75rem}
+.role-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem}
+.role-btn{padding:14px 10px;border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;text-align:center;transition:all .15s;background:var(--bg)}
+.role-btn:hover{background:var(--bg2);border-color:var(--blue-border)}
+.role-btn i{font-size:22px;display:block;margin-bottom:5px;color:var(--text2)}
+.role-btn .rbl{font-size:13px;font-weight:600;color:var(--text)}
+.role-btn .rbs{font-size:11px;color:var(--text2)}
+.divider{text-align:center;font-size:12px;color:var(--text2);margin:.875rem 0;position:relative}
+.divider::before{content:'';position:absolute;top:50%;left:0;right:0;height:1px;background:var(--border2)}
+.divider span{background:var(--bg);padding:0 10px;position:relative}
+
+/* LINK CARDS */
+.link-card{background:var(--bg2);border-radius:var(--radius);padding:.875rem 1rem;margin-bottom:.5rem;display:flex;align-items:center;gap:10px;border:1px solid var(--border2)}
+.lc-info{flex:1;min-width:0}
+.lc-role{font-size:12px;font-weight:600;margin-bottom:2px}
+.lc-url{font-size:11px;color:var(--text2);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* CLIENT HERO */
+.client-hero{background:var(--bg2);border-radius:var(--radius-lg);padding:1.5rem;margin-bottom:1.25rem;border:1px solid var(--border2)}
+.client-big-pct{font-size:40px;font-weight:700;color:var(--blue)}
+.client-big-bar{flex:1;height:12px;background:var(--bg3);border-radius:99px;overflow:hidden;margin:.3rem 0}
+.client-big-fill{height:100%;border-radius:99px;background:var(--blue)}
+
+/* DETAIL */
+.dr{display:flex;gap:8px;padding:6px 0;font-size:13px;border-bottom:1px solid var(--border2)}
+.dr:last-child{border-bottom:none}
+.dk{color:var(--text2);min-width:140px;flex-shrink:0}
+.dv{color:var(--text);word-break:break-all}
+
+.empty{text-align:center;padding:2.5rem;color:var(--text2);font-size:13px}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;background:var(--purple-bg);color:var(--purple);border-radius:20px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="screen active" id="s-login">
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="logo"><i class="ti ti-shield-bolt"></i></div>
+      <div>
+        <div style="font-size:16px;font-weight:700">Hunter — Integraciones GPS</div>
+        <div style="font-size:12px;color:var(--text2)">Selecciona tu tipo de acceso</div>
+      </div>
+    </div>
+    <div class="role-grid">
+      <div class="role-btn" onclick="login('admin')">
+        <i class="ti ti-settings"></i>
+        <div class="rbl">Administrador</div>
+        <div class="rbs">Gestión total</div>
+      </div>
+      <div class="role-btn" onclick="login('comercial')">
+        <i class="ti ti-briefcase"></i>
+        <div class="rbl">Comercial</div>
+        <div class="rbs">Ver todas + comentar</div>
+      </div>
+      <div class="role-btn" onclick="login('gerencia')">
+        <i class="ti ti-chart-bar"></i>
+        <div class="rbl">Gerencia</div>
+        <div class="rbs">Vista ejecutiva</div>
+      </div>
+      <div class="role-btn" onclick="showClientSelect()">
+        <i class="ti ti-building"></i>
+        <div class="rbl">Empresa cliente</div>
+        <div class="rbs">Ver mi integración</div>
+      </div>
+    </div>
+    <div id="clientSelectWrap" style="display:none">
+      <div class="divider"><span>Selecciona tu empresa</span></div>
+      <select id="clientSelect" style="width:100%;font-size:13px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text);margin-bottom:8px;font-family:var(--font)"></select>
+      <button class="btn primary" style="width:100%;justify-content:center" onclick="loginCliente()">Ingresar como cliente</button>
+    </div>
+    <p style="font-size:11px;color:var(--text3);text-align:center;margin-top:1.25rem">En SharePoint cada acceso tendrá su propio link seguro</p>
+  </div>
+</div>
+</div>
+
+<!-- ADMIN -->
+<div class="screen" id="s-admin">
+  <div class="nav">
+    <div class="nav-l">
+      <div class="logo"><i class="ti ti-shield-bolt"></i></div>
+      <div><div class="nav-title">Hunter — Integraciones</div><div class="nav-sub">Panel de administración</div></div>
+    </div>
+    <div class="nav-r">
+      <button class="btn sm" onclick="openLinks()"><i class="ti ti-share"></i> Compartir accesos</button>
+      <button class="btn sm primary" onclick="openNotifs()"><i class="ti ti-bell"></i> <span id="notifCount">0</span> nuevos</button>
+      <span class="role-badge rb-admin">Administrador</span>
+      <button class="btn sm" onclick="logout()"><i class="ti ti-logout"></i> Salir</button>
+    </div>
+  </div>
+  <div class="stats" id="adminStats"></div>
+  <div class="toolbar">
+    <input type="text" id="adminSrch" placeholder="Buscar empresa..." oninput="renderAdmin()">
+    <select id="adminFEst" onchange="renderAdmin()">
+      <option value="">Todos los estados</option>
+      <option>En proceso</option><option>Completado</option><option>Sin iniciar</option><option>Con problemas</option>
+    </select>
+    <button class="btn primary" onclick="openNew()"><i class="ti ti-plus"></i> Nueva integración</button>
+  </div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Empresa cliente</th><th>Servicio / Conexión</th><th>Progreso</th><th>Estado</th><th>Responsable</th><th>Comentarios</th><th></th></tr></thead>
+    <tbody id="adminTbody"></tbody>
+  </table></div>
+</div>
+
+<!-- COMERCIAL -->
+<div class="screen" id="s-comercial">
+  <div class="nav">
+    <div class="nav-l">
+      <div class="logo"><i class="ti ti-shield-bolt"></i></div>
+      <div><div class="nav-title">Hunter — Estado de integraciones</div><div class="nav-sub">Vista equipo comercial</div></div>
+    </div>
+    <div class="nav-r"><span class="role-badge rb-comercial">Comercial</span><button class="btn sm" onclick="logout()"><i class="ti ti-logout"></i> Salir</button></div>
+  </div>
+  <div class="stats" id="comStats"></div>
+  <div class="toolbar"><input type="text" id="comSrch" placeholder="Buscar empresa..." oninput="renderCom()"></div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Empresa cliente</th><th>Servicio</th><th>Progreso</th><th>Estado</th><th>Etapa actual</th><th>Comentarios</th></tr></thead>
+    <tbody id="comTbody"></tbody>
+  </table></div>
+</div>
+
+<!-- GERENCIA -->
+<div class="screen" id="s-gerencia">
+  <div class="nav">
+    <div class="nav-l">
+      <div class="logo"><i class="ti ti-shield-bolt"></i></div>
+      <div><div class="nav-title">Hunter — Resumen ejecutivo</div><div class="nav-sub">Vista gerencia</div></div>
+    </div>
+    <div class="nav-r"><span class="role-badge rb-gerencia">Gerencia</span><button class="btn sm" onclick="logout()"><i class="ti ti-logout"></i> Salir</button></div>
+  </div>
+  <div class="stats" id="gerStats"></div>
+  <div class="gcharts" id="gerCharts"></div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Empresa cliente</th><th>Servicio</th><th>Progreso</th><th>Estado</th><th>Responsable Hunter</th></tr></thead>
+    <tbody id="gerTbody"></tbody>
+  </table></div>
+</div>
+
+<!-- CLIENTE -->
+<div class="screen" id="s-cliente">
+  <div class="nav">
+    <div class="nav-l">
+      <div class="logo"><i class="ti ti-shield-bolt"></i></div>
+      <div><div class="nav-title" id="clientNavTitle">Mi integración</div><div class="nav-sub">Estado de mi conexión GPS — Hunter</div></div>
+    </div>
+    <div class="nav-r"><span class="role-badge rb-cliente">Cliente</span><button class="btn sm" onclick="logout()"><i class="ti ti-logout"></i> Salir</button></div>
+  </div>
+  <div id="clientBody"></div>
+</div>
+
+<!-- MODAL FORMULARIO -->
+<div class="mbg" id="fModal">
+<div class="modal">
+  <h2 id="fTitle">Nueva integración</h2>
+  <div class="sec">Información del cliente</div>
+  <div class="fg">
+    <div class="fi"><label>Empresa cliente *</label><input id="fEmpresa" placeholder="Ej: TransLog Chile"></div>
+    <div class="fi"><label>Servicio / Conexión *</label><input id="fApi" placeholder="Ej: Conexión GPS flotilla"></div>
+    <div class="fi"><label>Contacto cliente</label><input id="fContacto" placeholder="Nombre y cargo"></div>
+    <div class="fi"><label>Email contacto</label><input id="fEmail" type="email" placeholder="correo@empresa.com"></div>
+    <div class="fi"><label>Responsable Hunter</label><input id="fResp" placeholder="Nombre del responsable"></div>
+    <div class="fi"><label>Estado general</label>
+      <select id="fEstado"><option>Sin iniciar</option><option>En proceso</option><option>Con problemas</option><option>Completado</option></select>
+    </div>
+    <div class="fi full"><label>Observaciones (lenguaje comercial)</label>
+      <textarea id="fNota" placeholder="Describe el estado en términos simples. Ej: Se está configurando la conexión con el sistema de la empresa, falta validación final."></textarea>
+    </div>
+  </div>
+  <div class="sec">Etapas completadas</div>
+  <p style="font-size:12px;color:var(--text2);margin-bottom:10px">Marca las etapas listas. El % de avance se calcula automáticamente.</p>
+  <div class="etapas-grid" id="etapasGrid"></div>
+  <div class="avance-preview">
+    <div class="num" id="prevPct">0%</div>
+    <div style="flex:1">
+      <div class="bar"><div class="fill" id="prevBar" style="width:0%"></div></div>
+      <div style="font-size:12px;color:var(--text2);margin-top:4px" id="prevLbl">0 de 7 etapas completadas</div>
+    </div>
+  </div>
+  <div class="sec">Datos técnicos (uso interno)</div>
+  <div class="fg">
+    <div class="fi"><label>Tipo de conexión</label>
+      <select id="fTipo"><option>REST</option><option>SOAP</option><option>WebSocket</option><option>MQTT</option></select>
+    </div>
+    <div class="fi"><label>Autenticación</label>
+      <select id="fAuth"><option>API Key</option><option>OAuth 2.0</option><option>JWT</option><option>Basic Auth</option></select>
+    </div>
+    <div class="fi full"><label>Endpoint principal</label><input id="fEndpoint" placeholder="https://api.empresa.com/v1/..."></div>
+  </div>
+  <div class="mf">
+    <button class="btn" onclick="closeM('fModal')">Cancelar</button>
+    <button class="btn primary" onclick="save()"><i class="ti ti-device-floppy"></i> Guardar</button>
+  </div>
+</div></div>
+
+<!-- MODAL DETALLE -->
+<div class="mbg" id="dModal">
+<div class="modal">
+  <h2 id="dTitle"></h2>
+  <div id="dBody"></div>
+  <div class="mf" id="dFooter"></div>
+</div></div>
+
+<!-- MODAL LINKS -->
+<div class="mbg" id="lModal">
+<div class="modal">
+  <h2><i class="ti ti-share" style="margin-right:6px"></i>Compartir accesos</h2>
+  <p style="font-size:13px;color:var(--text2);margin-bottom:1.25rem">Copia y envía el link correspondiente a cada persona. Cada uno verá solo lo que le corresponde.</p>
+  <div class="sec">Links por empresa cliente</div>
+  <div id="clientLinks"></div>
+  <div class="sec">Links generales</div>
+  <div class="link-card">
+    <div class="lc-info">
+      <div class="lc-role" style="color:var(--amber)"><i class="ti ti-briefcase"></i> Equipo comercial — todas las integraciones</div>
+      <div class="lc-url" id="urlComercial"></div>
+    </div>
+    <button class="btn sm" onclick="copyLink('urlComercial',this)"><i class="ti ti-copy"></i> Copiar</button>
+  </div>
+  <div class="link-card">
+    <div class="lc-info">
+      <div class="lc-role" style="color:var(--text2)"><i class="ti ti-chart-bar"></i> Gerencia — resumen ejecutivo</div>
+      <div class="lc-url" id="urlGerencia"></div>
+    </div>
+    <button class="btn sm" onclick="copyLink('urlGerencia',this)"><i class="ti ti-copy"></i> Copiar</button>
+  </div>
+  <div style="font-size:12px;color:var(--text2);padding:.875rem;background:var(--bg2);border-radius:var(--radius);margin-top:.75rem;line-height:1.6">
+    <strong style="font-weight:600">Nota:</strong> En SharePoint, estos links corresponderán a páginas separadas con acceso controlado. Comparte cada link solo con la persona o empresa correspondiente.
+  </div>
+  <div class="mf"><button class="btn" onclick="closeM('lModal')">Cerrar</button></div>
+</div></div>
+
+<!-- MODAL NOTIFICACIONES -->
+<div class="mbg" id="nModal">
+<div class="modal">
+  <h2><i class="ti ti-bell" style="margin-right:6px"></i>Comentarios nuevos</h2>
+  <div id="nBody"></div>
+  <div class="mf">
+    <button class="btn" onclick="closeM('nModal');markRead()">Marcar como leídos</button>
+  </div>
+</div></div>
+
+<script>
+const ETAPAS=[
+  {key:'e1',label:'Contacto inicial y levantamiento'},
+  {key:'e2',label:'Firma de contrato o acuerdo'},
+  {key:'e3',label:'Acceso a credenciales y documentación'},
+  {key:'e4',label:'Desarrollo y configuración'},
+  {key:'e5',label:'Pruebas (QA / ambiente de pruebas)'},
+  {key:'e6',label:'Validación y aprobación del cliente'},
+  {key:'e7',label:'Conexión en vivo (producción)'},
+];
+
+let integrations=[
+  {id:1,empresa:'TransLog Chile',api:'Conexión GPS flotilla',contacto:'Pedro Soto - Jefe TI',email:'pedro.soto@translog.cl',resp:'Ana Gómez',estado:'En proceso',nota:'La conexión está casi lista. Solo falta la aprobación final del cliente antes de activarla en vivo.',tipo:'REST',auth:'API Key',endpoint:'https://api.translog.cl/v2/fleet',etapas:{e1:true,e2:true,e3:true,e4:true,e5:true,e6:false,e7:false},comments:[{id:1,autor:'Pedro Soto',rol:'Cliente',avatar:'PS',texto:'¿Cuándo aproximadamente estará lista la validación final?',fecha:'2026-06-05',unread:true},{id:2,autor:'Ana Gómez',rol:'Hunter',avatar:'AG',texto:'Estimamos tenerlo listo para el jueves 12. Te contactamos apenas esté.',fecha:'2026-06-05',unread:false}]},
+  {id:2,empresa:'LogiSur S.A.',api:'Seguimiento eventos GPS',contacto:'María López - CTO',email:'m.lopez@logisur.cl',resp:'Carlos Vega',estado:'Completado',nota:'Integración funcionando sin problemas desde marzo. Cliente satisfecho.',tipo:'WebSocket',auth:'OAuth 2.0',endpoint:'wss://events.logisur.cl/gps',etapas:{e1:true,e2:true,e3:true,e4:true,e5:true,e6:true,e7:true},comments:[]},
+  {id:3,empresa:'MoviTrans',api:'Telemetría de vehículos',contacto:'Jorge Ruiz - Desarrollo',email:'jorge.ruiz@movitrans.cl',resp:'Ana Gómez',estado:'Con problemas',nota:'Hay un problema técnico con certificados de seguridad. El equipo lo está resolviendo con urgencia.',tipo:'MQTT',auth:'Basic Auth',endpoint:'mqtt://iot.movitrans.cl:1883',etapas:{e1:true,e2:true,e3:true,e4:false,e5:false,e6:false,e7:false},comments:[{id:3,autor:'Jorge Ruiz',rol:'Cliente',avatar:'JR',texto:'Necesitamos solución urgente, tenemos flota parada.',fecha:'2026-06-06',unread:true}]},
+  {id:4,empresa:'FleetPro SpA',api:'Gestión de activos GPS',contacto:'Sandra Díaz - PM',email:'s.diaz@fleetpro.cl',resp:'Luis Mora',estado:'Sin iniciar',nota:'Contrato en revisión legal. Inicio estimado julio 2026.',tipo:'REST',auth:'JWT',endpoint:'',etapas:{e1:true,e2:false,e3:false,e4:false,e5:false,e6:false,e7:false},comments:[]},
+];
+let nextId=5,nextComId=10,editingId=null,currentDetail=null,currentRole='',currentClientId=null,etapaState={};
+
+const BASE_URL=window.location.href.split('?')[0];
+
+function pct(e){return Math.round(Object.values(e).filter(Boolean).length/ETAPAS.length*100);}
+function etapaActual(e){for(let i=ETAPAS.length-1;i>=0;i--){if(e[ETAPAS[i].key])return ETAPAS[i].label;}return 'Sin iniciar';}
+function pColor(p){if(p===100)return 'g';if(p>=60)return 'b2';if(p>=30)return 'a';return 'r';}
+function bClass(e){if(e==='Completado')return 'b-comp';if(e==='En proceso')return 'b-proc';if(e==='Con problemas')return 'b-err';return 'b-sin';}
+function initials(s){return s.split(' ').slice(0,2).map(w=>w[0]||'').join('').toUpperCase();}
+function totalUnread(){return integrations.reduce((s,i)=>s+i.comments.filter(c=>c.unread).length,0);}
+
+function login(role){
+  currentRole=role;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  if(role==='admin'){renderAdmin();renderStatsAdmin();}
+  else if(role==='comercial'){renderCom();renderStatsCom();}
+  else if(role==='gerencia'){renderGer();}
+  document.getElementById('s-'+role).classList.add('active');
+}
+function showClientSelect(){
+  const w=document.getElementById('clientSelectWrap');
+  w.style.display=w.style.display==='none'?'block':'none';
+  document.getElementById('clientSelect').innerHTML=integrations.map(i=>`<option value="${i.id}">${i.empresa}</option>`).join('');
+}
+function loginCliente(){
+  const id=parseInt(document.getElementById('clientSelect').value);
+  currentClientId=id;currentRole='cliente';
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  renderCliente(id);
+  document.getElementById('s-cliente').classList.add('active');
+}
+function logout(){
+  currentRole='';currentClientId=null;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('s-login').classList.add('active');
+  document.getElementById('clientSelectWrap').style.display='none';
+}
+
+function renderStatsAdmin(){
+  const t=integrations.length,comp=integrations.filter(i=>i.estado==='Completado').length;
+  const prob=integrations.filter(i=>i.estado==='Con problemas').length;
+  const avg=t?Math.round(integrations.reduce((s,i)=>s+pct(i.etapas),0)/t):0;
+  const un=totalUnread();
+  document.getElementById('adminStats').innerHTML=`
+    <div class="sc"><div class="sc-l">Total empresas</div><div class="sc-v blue">${t}</div></div>
+    <div class="sc"><div class="sc-l">Conexiones activas</div><div class="sc-v green">${comp}</div></div>
+    <div class="sc"><div class="sc-l">Avance promedio</div><div class="sc-v amber">${avg}%</div></div>
+    <div class="sc"><div class="sc-l">Comentarios sin leer</div><div class="sc-v red">${un}</div></div>`;
+  document.getElementById('notifCount').textContent=un;
+}
+function renderStatsCom(){
+  const t=integrations.length,comp=integrations.filter(i=>i.estado==='Completado').length;
+  const avg=t?Math.round(integrations.reduce((s,i)=>s+pct(i.etapas),0)/t):0;
+  const proc=integrations.filter(i=>i.estado==='En proceso').length;
+  document.getElementById('comStats').innerHTML=`
+    <div class="sc"><div class="sc-l">Total empresas</div><div class="sc-v blue">${t}</div></div>
+    <div class="sc"><div class="sc-l">Conexiones activas</div><div class="sc-v green">${comp}</div></div>
+    <div class="sc"><div class="sc-l">Avance promedio</div><div class="sc-v amber">${avg}%</div></div>
+    <div class="sc"><div class="sc-l">En proceso</div><div class="sc-v blue">${proc}</div></div>`;
+}
+
+function renderAdmin(){
+  const q=document.getElementById('adminSrch').value.toLowerCase();
+  const ef=document.getElementById('adminFEst').value;
+  let rows=integrations.filter(i=>(!q||[i.empresa,i.resp].some(s=>s.toLowerCase().includes(q)))&&(!ef||i.estado===ef));
+  const tb=document.getElementById('adminTbody');
+  tb.innerHTML=rows.map(i=>{
+    const p=pct(i.etapas),pc=pColor(p),un=i.comments.filter(c=>c.unread).length;
+    return`<tr onclick="openDetail(${i.id},'admin')">
+      <td><strong>${i.empresa}</strong></td>
+      <td style="color:var(--text2)">${i.api}</td>
+      <td><div class="pw"><div class="pb"><div class="pf ${pc}" style="width:${p}%"></div></div><span class="pp">${p}%</span></div></td>
+      <td><span class="badge ${bClass(i.estado)}">${i.estado}</span></td>
+      <td>${i.resp}</td>
+      <td>${i.comments.length?`<span style="font-size:12px;color:var(--text2)">${i.comments.length} comentario${i.comments.length>1?'s':''}</span>`:'-'}${un>0?`<span class="notif-dot"></span>`:''}</td>
+      <td><button class="btn sm" onclick="event.stopPropagation();editById(${i.id})"><i class="ti ti-edit"></i></button></td>
+    </tr>`;
+  }).join('')||`<tr><td colspan="7"><div class="empty">No se encontraron integraciones.</div></td></tr>`;
+}
+
+function renderCom(){
+  const q=document.getElementById('comSrch').value.toLowerCase();
+  let rows=integrations.filter(i=>!q||i.empresa.toLowerCase().includes(q));
+  document.getElementById('comTbody').innerHTML=rows.map(i=>{
+    const p=pct(i.etapas),pc=pColor(p);
+    return`<tr onclick="openDetail(${i.id},'comercial')">
+      <td><strong>${i.empresa}</strong></td>
+      <td style="color:var(--text2)">${i.api}</td>
+      <td><div class="pw"><div class="pb"><div class="pf ${pc}" style="width:${p}%"></div></div><span class="pp">${p}%</span></div></td>
+      <td><span class="badge ${bClass(i.estado)}">${i.estado}</span></td>
+      <td style="font-size:12px;color:var(--text2)">${etapaActual(i.etapas)}</td>
+      <td><span style="font-size:12px;color:var(--text2)">${i.comments.length} comentario${i.comments.length!==1?'s':''}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderGer(){
+  const t=integrations.length,comp=integrations.filter(i=>i.estado==='Completado').length;
+  const avg=t?Math.round(integrations.reduce((s,i)=>s+pct(i.etapas),0)/t):0;
+  const prob=integrations.filter(i=>i.estado==='Con problemas').length;
+  document.getElementById('gerStats').innerHTML=`
+    <div class="sc"><div class="sc-l">Total empresas</div><div class="sc-v blue">${t}</div></div>
+    <div class="sc"><div class="sc-l">Conexiones activas</div><div class="sc-v green">${comp}</div></div>
+    <div class="sc"><div class="sc-l">Avance promedio global</div><div class="sc-v amber">${avg}%</div></div>
+    <div class="sc"><div class="sc-l">Con problemas</div><div class="sc-v red">${prob}</div></div>`;
+  document.getElementById('gerCharts').innerHTML=`
+    <div class="gchart-card">
+      <div class="gchart-title">Avance por empresa</div>
+      ${integrations.map(i=>{const p=pct(i.etapas);return`<div class="bh-row"><span class="bh-label">${i.empresa}</span><div class="bh-bar"><div class="bh-fill" style="width:${p}%"></div></div><span class="bh-pct">${p}%</span></div>`;}).join('')}
+    </div>
+    <div class="gchart-card">
+      <div class="gchart-title">Estado de integraciones</div>
+      ${[['Completado','var(--green)'],['En proceso','var(--amber)'],['Con problemas','var(--red)'],['Sin iniciar','var(--text3)']].map(([e,color])=>{
+        const c=integrations.filter(i=>i.estado===e).length;
+        return`<div class="bh-row"><span class="bh-label">${e}</span><div class="bh-bar"><div class="bh-fill" style="width:${t?Math.round(c/t*100):0}%;background:${color}"></div></div><span class="bh-pct">${c}</span></div>`;
+      }).join('')}
+    </div>`;
+  document.getElementById('gerTbody').innerHTML=integrations.map(i=>{
+    const p=pct(i.etapas),pc=pColor(p);
+    return`<tr onclick="openDetail(${i.id},'gerencia')">
+      <td><strong>${i.empresa}</strong></td>
+      <td style="color:var(--text2)">${i.api}</td>
+      <td><div class="pw"><div class="pb"><div class="pf ${pc}" style="width:${p}%"></div></div><span class="pp">${p}%</span></div></td>
+      <td><span class="badge ${bClass(i.estado)}">${i.estado}</span></td>
+      <td>${i.resp}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderCliente(id){
+  const i=integrations.find(x=>x.id===id);if(!i)return;
+  document.getElementById('clientNavTitle').textContent=i.empresa;
+  const p=pct(i.etapas);
+  document.getElementById('clientBody').innerHTML=`
+    <div class="client-hero">
+      <div style="font-size:14px;font-weight:600;margin-bottom:.75rem">${i.api}</div>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:.75rem">
+        <div class="client-big-pct">${p}%</div>
+        <div style="flex:1">
+          <div class="client-big-bar"><div class="client-big-fill" style="width:${p}%"></div></div>
+          <div style="font-size:12px;color:var(--text2);margin-top:4px">${Object.values(i.etapas).filter(Boolean).length} de ${ETAPAS.length} etapas completadas</div>
+        </div>
+        <span class="badge ${bClass(i.estado)}">${i.estado}</span>
+      </div>
+      <p style="font-size:13px;color:var(--text);line-height:1.6">${i.nota||'Sin observaciones.'}</p>
+    </div>
+    <div style="margin-bottom:1.25rem">
+      <div style="font-size:13px;font-weight:600;margin-bottom:.75rem">Etapas del proceso</div>
+      <div class="stepper">${ETAPAS.map(e=>`
+        <div class="step-row">
+          <div class="step-dot${i.etapas[e.key]?' done':''}"><i class="ti ti-check" style="color:${i.etapas[e.key]?'#fff':'transparent'};font-size:11px"></i></div>
+          <span class="step-lbl${i.etapas[e.key]?' done':''}">${e.label}</span>
+        </div>`).join('')}
+      </div>
+    </div>
+    <div>
+      <div style="font-size:13px;font-weight:600;margin-bottom:.75rem">Comentarios y consultas</div>
+      <div id="clientComments">${renderComments(i.comments,false)}</div>
+      <div class="reply-box">
+        <input id="clientComInput" placeholder="Escribe tu consulta aquí..." onkeydown="if(event.key==='Enter')addComment(${id},'cliente')">
+        <button class="btn primary" onclick="addComment(${id},'cliente')"><i class="ti ti-send"></i> Enviar</button>
+      </div>
+    </div>`;
+}
+
+function openDetail(id,role){
+  const i=integrations.find(x=>x.id===id);if(!i)return;
+  currentDetail=id;
+  const p=pct(i.etapas);
+  if(role==='admin'){i.comments.forEach(c=>c.unread=false);renderStatsAdmin();}
+  document.getElementById('dTitle').textContent=i.empresa+' — '+i.api;
+  document.getElementById('dBody').innerHTML=`
+    <div style="display:flex;align-items:center;gap:14px;padding:14px;background:var(--bg2);border-radius:var(--radius);margin-bottom:1rem;border:1px solid var(--border2)">
+      <div style="font-size:30px;font-weight:700;color:var(--blue);min-width:56px">${p}%</div>
+      <div style="flex:1">
+        <div style="height:8px;background:var(--bg3);border-radius:99px;overflow:hidden;margin-bottom:5px"><div style="height:100%;width:${p}%;background:var(--blue);border-radius:99px"></div></div>
+        <div style="font-size:12px;color:var(--text2)">${Object.values(i.etapas).filter(Boolean).length} de ${ETAPAS.length} etapas completadas</div>
+      </div>
+      <span class="badge ${bClass(i.estado)}">${i.estado}</span>
+    </div>
+    <div style="margin-bottom:1rem">
+      <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px">Estado actual</div>
+      <p style="font-size:13px;line-height:1.6;color:var(--text)">${i.nota||'Sin observaciones.'}</p>
+    </div>
+    <div style="margin-bottom:1rem">
+      <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:8px">Etapas del proceso</div>
+      <div class="stepper">${ETAPAS.map(e=>`<div class="step-row"><div class="step-dot${i.etapas[e.key]?' done':''}"><i class="ti ti-check" style="color:${i.etapas[e.key]?'#fff':'transparent'};font-size:11px"></i></div><span class="step-lbl${i.etapas[e.key]?' done':''}">${e.label}</span></div>`).join('')}</div>
+    </div>
+    ${role!=='gerencia'?`
+    <div style="margin-bottom:1rem">
+      <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:8px">Contacto del cliente</div>
+      <div class="dr"><span class="dk">Nombre / Cargo</span><span class="dv">${i.contacto||'—'}</span></div>
+      <div class="dr"><span class="dk">Email</span><span class="dv"><a href="mailto:${i.email}" style="color:var(--blue)">${i.email||'—'}</a></span></div>
+      <div class="dr"><span class="dk">Responsable Hunter</span><span class="dv">${i.resp||'—'}</span></div>
+    </div>
+    ${role==='admin'?`<div style="margin-bottom:1rem">
+      <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:8px">Datos técnicos</div>
+      <div class="dr"><span class="dk">Tipo de conexión</span><span class="dv"><span class="tag">${i.tipo}</span></span></div>
+      <div class="dr"><span class="dk">Autenticación</span><span class="dv">${i.auth}</span></div>
+      <div class="dr"><span class="dk">Endpoint</span><span class="dv" style="font-family:var(--mono);font-size:12px">${i.endpoint||'—'}</span></div>
+    </div>`:''}
+    <div>
+      <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:8px">Comentarios y consultas</div>
+      <div id="detailComments">${renderComments(i.comments,role==='admin')}</div>
+      <div class="reply-box">
+        <input id="detailComInput" placeholder="Escribe un comentario..." onkeydown="if(event.key==='Enter')addComment(${id},'${role}')">
+        <button class="btn primary" onclick="addComment(${id},'${role}')"><i class="ti ti-send"></i> Enviar</button>
+      </div>
+    </div>`:''}`;
+  const footer=document.getElementById('dFooter');
+  footer.innerHTML='<button class="btn" onclick="closeM(\'dModal\')">Cerrar</button>'+(role==='admin'?`<button class="btn primary" onclick="editCurr()"><i class="ti ti-edit"></i> Editar</button>`:'');
+  document.getElementById('dModal').classList.add('open');
+}
+
+function renderComments(comments,showNew=false){
+  if(!comments.length)return'<p style="font-size:13px;color:var(--text2);padding:8px 0">Sin comentarios aún.</p>';
+  return comments.map(c=>`
+    <div class="comment-item${showNew&&c.unread?' ci-unread':''}">
+      <div class="ci-header">
+        <div class="ci-avatar">${c.avatar||initials(c.autor)}</div>
+        <span class="ci-name">${c.autor}</span>
+        <span class="ci-role">${c.rol}</span>
+        ${showNew&&c.unread?'<span style="font-size:11px;background:var(--red-bg);color:var(--red);padding:1px 7px;border-radius:20px;font-weight:600">Nuevo</span>':''}
+        <span class="ci-date">${c.fecha}</span>
+      </div>
+      <div class="ci-text">${c.texto}</div>
+    </div>`).join('');
+}
+
+function addComment(id,role){
+  const inId=role==='cliente'?'clientComInput':'detailComInput';
+  const inp=document.getElementById(inId);
+  if(!inp||!inp.value.trim())return;
+  const i=integrations.find(x=>x.id===id);if(!i)return;
+  const today=new Date().toISOString().slice(0,10);
+  const names={admin:'Equipo Hunter',comercial:'Equipo Comercial',cliente:i.contacto||'Cliente'};
+  const roles={admin:'Hunter',comercial:'Comercial',cliente:'Cliente'};
+  const c={id:nextComId++,autor:names[role]||role,rol:roles[role]||role,avatar:initials(names[role]||role),texto:inp.value.trim(),fecha:today,unread:role!=='admin'};
+  i.comments.push(c);inp.value='';
+  if(role==='cliente'){document.getElementById('clientComments').innerHTML=renderComments(i.comments,false);}
+  else{document.getElementById('detailComments').innerHTML=renderComments(i.comments,role==='admin');}
+  if(role!=='admin')renderStatsAdmin();
+}
+
+function openNotifs(){
+  const unread=integrations.flatMap(i=>i.comments.filter(c=>c.unread).map(c=>({...c,empresa:i.empresa,intId:i.id})));
+  document.getElementById('nBody').innerHTML=unread.length?unread.map(c=>`
+    <div class="comment-item ci-unread" style="cursor:pointer" onclick="closeM('nModal');openDetail(${c.intId},'admin')">
+      <div class="ci-header">
+        <div class="ci-avatar">${c.avatar}</div>
+        <span class="ci-name">${c.autor}</span>
+        <span class="ci-role">${c.rol}</span>
+        <span style="font-size:11px;color:var(--text2);margin-left:4px">en ${c.empresa}</span>
+        <span class="ci-date">${c.fecha}</span>
+      </div>
+      <div class="ci-text">${c.texto}</div>
+    </div>`).join(''):'<p style="font-size:13px;color:var(--text2);padding:8px 0">No hay comentarios nuevos.</p>';
+  document.getElementById('nModal').classList.add('open');
+}
+function markRead(){integrations.forEach(i=>i.comments.forEach(c=>c.unread=false));renderStatsAdmin();renderAdmin();}
+
+function openLinks(){
+  const base=window.location.href.replace(/\?.*$/,'');
+  document.getElementById('urlComercial').textContent=base+'?rol=comercial';
+  document.getElementById('urlGerencia').textContent=base+'?rol=gerencia';
+  document.getElementById('clientLinks').innerHTML=integrations.map(i=>`
+    <div class="link-card">
+      <div class="lc-info">
+        <div class="lc-role" style="color:var(--green)"><i class="ti ti-building"></i> ${i.empresa}</div>
+        <div class="lc-url" id="urlCli${i.id}">${base}?empresa=${i.id}</div>
+      </div>
+      <button class="btn sm" onclick="copyLinkText('urlCli${i.id}',this)"><i class="ti ti-copy"></i> Copiar</button>
+    </div>`).join('');
+  document.getElementById('lModal').classList.add('open');
+}
+function copyLink(elId,btn){copyLinkText(elId,btn);}
+function copyLinkText(elId,btn){
+  const text=document.getElementById(elId).textContent;
+  navigator.clipboard.writeText(text).catch(()=>{});
+  btn.innerHTML='<i class="ti ti-check"></i> Copiado';
+  setTimeout(()=>{btn.innerHTML='<i class="ti ti-copy"></i> Copiar';},2000);
+}
+
+function buildEtapasGrid(){
+  document.getElementById('etapasGrid').innerHTML=ETAPAS.map(e=>`
+    <div class="etapa-item${etapaState[e.key]?' checked':''}" onclick="toggleEtapa('${e.key}')" id="ei-${e.key}">
+      <div class="etapa-cb"><i class="ti ti-check" style="font-size:11px;color:${etapaState[e.key]?'#fff':'transparent'}"></i></div>
+      <span class="etapa-label">${e.label}</span>
+    </div>`).join('');
+  updatePreview();
+}
+function toggleEtapa(key){
+  etapaState[key]=!etapaState[key];
+  const el=document.getElementById('ei-'+key);
+  el.classList.toggle('checked',etapaState[key]);
+  el.querySelector('i').style.color=etapaState[key]?'#fff':'transparent';
+  updatePreview();
+}
+function updatePreview(){
+  const done=Object.values(etapaState).filter(Boolean).length;
+  const p=Math.round(done/ETAPAS.length*100);
+  document.getElementById('prevPct').textContent=p+'%';
+  document.getElementById('prevBar').style.width=p+'%';
+  document.getElementById('prevLbl').textContent=done+' de '+ETAPAS.length+' etapas completadas';
+}
+function openNew(){
+  editingId=null;etapaState={};ETAPAS.forEach(e=>etapaState[e.key]=false);
+  document.getElementById('fTitle').textContent='Nueva integración';
+  ['fEmpresa','fApi','fContacto','fEmail','fResp','fEndpoint','fNota'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fEstado').value='Sin iniciar';
+  document.getElementById('fTipo').value='REST';
+  document.getElementById('fAuth').value='API Key';
+  buildEtapasGrid();
+  document.getElementById('fModal').classList.add('open');
+}
+function editById(id){
+  const i=integrations.find(x=>x.id===id);if(!i)return;
+  editingId=id;etapaState={...i.etapas};
+  document.getElementById('fTitle').textContent='Editar — '+i.empresa;
+  document.getElementById('fEmpresa').value=i.empresa;
+  document.getElementById('fApi').value=i.api;
+  document.getElementById('fContacto').value=i.contacto;
+  document.getElementById('fEmail').value=i.email;
+  document.getElementById('fResp').value=i.resp;
+  document.getElementById('fEstado').value=i.estado;
+  document.getElementById('fNota').value=i.nota;
+  document.getElementById('fTipo').value=i.tipo;
+  document.getElementById('fAuth').value=i.auth;
+  document.getElementById('fEndpoint').value=i.endpoint;
+  buildEtapasGrid();
+  document.getElementById('fModal').classList.add('open');
+}
+function editCurr(){closeM('dModal');editById(currentDetail);}
+function save(){
+  const emp=document.getElementById('fEmpresa').value.trim();
+  const api=document.getElementById('fApi').value.trim();
+  if(!emp||!api){alert('La empresa y el servicio son obligatorios.');return;}
+  const data={empresa:emp,api,contacto:document.getElementById('fContacto').value.trim(),email:document.getElementById('fEmail').value.trim(),resp:document.getElementById('fResp').value.trim(),estado:document.getElementById('fEstado').value,nota:document.getElementById('fNota').value.trim(),tipo:document.getElementById('fTipo').value,auth:document.getElementById('fAuth').value,endpoint:document.getElementById('fEndpoint').value.trim(),etapas:{...etapaState}};
+  if(editingId){const idx=integrations.findIndex(i=>i.id===editingId);integrations[idx]={...integrations[idx],...data};}
+  else{integrations.push({id:nextId++,...data,comments:[]});}
+  closeM('fModal');renderAdmin();renderStatsAdmin();
+}
+function closeM(id){document.getElementById(id).classList.remove('open');}
+['fModal','dModal','lModal','nModal'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',function(e){if(e.target===this)closeM(id);});
+});
+</script>
+</body>
+</html>
